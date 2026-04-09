@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>New tab</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --text: #0f172a;
+        --muted: #64748b;
+        --inbox-blue: #3b82f6;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: system-ui, -apple-system, sans-serif;
+        background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+        color: var(--text);
+      }
+
+      .clock-view {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        text-align: center;
+      }
+
+      #clock {
+        margin: 0;
+        font-size: clamp(3rem, 12vw, 5.5rem);
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+      }
+
+      #date {
+        margin: 16px 0 0;
+        font-size: clamp(1rem, 2.5vw, 1.25rem);
+        color: var(--muted);
+        font-weight: 500;
+      }
+
+      #tab-inbox-button {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        z-index: 10;
+        padding: 12px 20px;
+        border: 0;
+        border-radius: 999px;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        color: #ffffff;
+        background: var(--inbox-blue);
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+        transition: background-color 0.15s ease, transform 0.15s ease;
+      }
+
+      #tab-inbox-button:hover {
+        background: #2563eb;
+        transform: translateY(-1px);
+      }
+
+      #tab-inbox-button:active {
+        transform: translateY(0);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="clock-view">
+      <p id="clock" aria-live="polite"></p>
+      <p id="date"></p>
+    </main>
+    <button id="tab-inbox-button" type="button" aria-label="Open Tab Inbox">
+      Tab Inbox · …
+    </button>
+    <script type="module" src="newtab.js"></script>
+  </body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tab Inbox</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <h1>Tab Inbox</h1>
+      <p id="saved-count" aria-live="polite">0 items saved</p>
+      <div id="tag-selector" aria-label="Tags for new saved tab"></div>
+      <button id="save-tab-button" type="button">Save &amp; Close Tab</button>
+      <button id="save-all-tabs-button" type="button" class="button-secondary">
+        Save All Tabs
+      </button>
+      <p
+        id="save-action-feedback"
+        class="save-action-feedback"
+        aria-live="polite"
+        hidden
+      ></p>
+      <input
+        type="text"
+        id="search-input"
+        placeholder="Search saved tabs..."
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <div id="tag-filters" aria-label="Filter saved tabs by tag"></div>
+      <div
+        id="saved-list"
+        style="max-height: 400px; overflow-y: auto;"
+      ></div>
+      <button
+        id="export-csv-button"
+        type="button"
+        class="button-export"
+      >
+        Export CSV
+      </button>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
