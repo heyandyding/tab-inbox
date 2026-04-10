@@ -2,12 +2,56 @@ import {
   getAllSavedTabs,
   setSavedTabItem
 } from "./storage.js";
+import { DEFAULT_SETTINGS } from "./settings-defaults.js";
 
 const DAILY_REMINDER_ALARM = "dailyReminder";
 /** Must match alarms created in popup.js: `snooze_${itemId}` */
 const SNOOZE_ALARM_PREFIX = "snooze_";
 
 const TAB_KEY_PREFIX = "tab_";
+
+const SETTINGS_KEY = "tabInboxSettings";
+
+const NOTIFICATION_TIME_TO_HOUR = {
+  morning: 9,
+  afternoon: 14,
+  evening: 19
+};
+
+const getTabInboxSettings = async () => {
+  const { [SETTINGS_KEY]: raw } = await chrome.storage.local.get(SETTINGS_KEY);
+  return { ...DEFAULT_SETTINGS, ...(raw || {}) };
+};
+
+const getHourForNotificationTime = (notificationTime) =>
+  NOTIFICATION_TIME_TO_HOUR[notificationTime] ??
+  NOTIFICATION_TIME_TO_HOUR[DEFAULT_SETTINGS.notificationTime] ??
+  9;
+
+const getNextNotificationWhenMs = (hour) => {
+  const now = new Date();
+  const target = new Date(now);
+  target.setHours(hour, 0, 0, 0);
+  target.setMilliseconds(0);
+
+  if (target.getTime() <= now.getTime()) {
+    target.setDate(target.getDate() + 1);
+  }
+
+  return target.getTime();
+};
+
+const scheduleAlarm = async () => {
+  const settings = await getTabInboxSettings();
+  const hour = getHourForNotificationTime(settings.notificationTime);
+  const when = getNextNotificationWhenMs(hour);
+
+  await chrome.alarms.clear(DAILY_REMINDER_ALARM);
+  await chrome.alarms.create(DAILY_REMINDER_ALARM, {
+    when,
+    periodInMinutes: 1440
+  });
+};
 
 const updateBadgeCount = async (savedTabs) => {
   const count = Array.isArray(savedTabs) ? savedTabs.length : 0;
@@ -21,13 +65,17 @@ const syncBadgeFromStorage = async () => {
   await updateBadgeCount(savedTabs);
 };
 
-const ensureDailyReminderAlarm = async () => {
-  await chrome.alarms.create(DAILY_REMINDER_ALARM, {
-    periodInMinutes: 1440
-  });
-};
-
 const showDailyReminderNotification = async () => {
+  const settings = await getTabInboxSettings();
+
+  if (!settings.dailyReminderEnabled) {
+    return;
+  }
+
+  if (!settings.notificationEnabled) {
+    return;
+  }
+
   const savedTabs = await getAllSavedTabs();
   const count = savedTabs.length;
 
@@ -68,6 +116,18 @@ const handleSnoozeAlarm = async (itemId) => {
 };
 
 chrome.storage.onChanged.addListener(async (changes, areaName) => {
+  if (areaName === "local" && changes[SETTINGS_KEY]) {
+    const ch = changes[SETTINGS_KEY];
+    const oldT =
+      ch.oldValue?.notificationTime ?? DEFAULT_SETTINGS.notificationTime;
+    const newT =
+      ch.newValue?.notificationTime ?? DEFAULT_SETTINGS.notificationTime;
+
+    if (oldT !== newT) {
+      await scheduleAlarm();
+    }
+  }
+
   if (areaName !== "sync" && areaName !== "local") {
     return;
   }
@@ -85,12 +145,20 @@ chrome.storage.onChanged.addListener(async (changes, areaName) => {
 });
 
 chrome.runtime.onInstalled.addListener(async () => {
-  await ensureDailyReminderAlarm();
+  const { [SETTINGS_KEY]: existing } = await chrome.storage.local.get(
+    SETTINGS_KEY
+  );
+
+  if (existing == null) {
+    await chrome.storage.local.set({ [SETTINGS_KEY]: DEFAULT_SETTINGS });
+  }
+
+  await scheduleAlarm();
   await syncBadgeFromStorage();
 });
 
 chrome.runtime.onStartup.addListener(async () => {
-  await ensureDailyReminderAlarm();
+  await scheduleAlarm();
   await syncBadgeFromStorage();
 });
 

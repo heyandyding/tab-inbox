@@ -8,7 +8,18 @@
   </head>
   <body>
     <main class="popup">
-      <h1>Tab Inbox</h1>
+      <header class="popup-header">
+        <h1>Tab Inbox</h1>
+        <button
+          id="settings-button"
+          type="button"
+          class="settings-button"
+          aria-label="Settings"
+          title="Settings"
+        >
+          ⚙
+        </button>
+      </header>
       <p id="saved-count" aria-live="polite">0 items saved</p>
       <div id="tag-selector" aria-label="Tags for new saved tab"></div>
       <button id="save-tab-button" type="button">Save &amp; Close Tab</button>

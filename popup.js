@@ -5,10 +5,12 @@ import {
   setSavedTabItem,
   setSavedTabItemsBatch
 } from "./storage.js";
+import { DEFAULT_SETTINGS } from "./settings-defaults.js";
 
 let saveTabButton;
 let saveAllTabsButton;
 let exportCsvButton;
+let settingsButton;
 let savedList;
 let savedCount;
 let saveActionFeedback;
@@ -19,34 +21,98 @@ let tagFilters;
 let saveFeedbackClearTimeoutId;
 
 let savedTabsSnapshot = [];
+let tabInboxSettings = DEFAULT_SETTINGS;
+/** Combined built-in + custom tag definitions (rebuilt when settings load). */
+let allTags = [];
 let selectedTags = new Set();
 let activeTagFilter = "All";
 let openSnoozeMenuItemId = null;
 
-const PRESET_TAGS = ["Read Later", "Research", "Watch", "Build"];
+const BUILT_IN_TAGS = [
+  { id: "read-later", label: "Read Later", color: "#3B82F6" },
+  { id: "research", label: "Research", color: "#8B5CF6" },
+  { id: "watch", label: "Watch", color: "#F59E0B" },
+  { id: "build", label: "Build", color: "#22C55E" }
+];
+
+const LEGACY_LABEL_TO_ID = {
+  "Read Later": "read-later",
+  Research: "research",
+  Watch: "watch",
+  Build: "build"
+};
+
 const SNOOZE_OPTIONS = [
   { label: "In 1 hour", value: "1h" },
   { label: "In 3 hours", value: "3h" },
   { label: "Tomorrow morning (9am)", value: "tomorrow-9am" },
   { label: "In 2 days", value: "2d" }
 ];
-const TAG_STYLES = {
-  "Read Later": {
-    background: "#DBEAFE",
-    color: "#1D4ED8"
-  },
-  Research: {
-    background: "#EDE9FE",
-    color: "#7C3AED"
-  },
-  Watch: {
-    background: "#FED7AA",
-    color: "#C2410C"
-  },
-  Build: {
-    background: "#DCFCE7",
-    color: "#15803D"
+
+const UNSELECTED_CHIP_STYLE = {
+  background: "#ffffff",
+  color: "#334155",
+  borderColor: "#cbd5e1"
+};
+
+const buildAllTags = (settings = tabInboxSettings) => {
+  const custom = Array.isArray(settings?.customTags) ? settings.customTags : [];
+  const validCustom = custom.filter(
+    (t) =>
+      t &&
+      typeof t.id === "string" &&
+      t.id.trim() &&
+      typeof t.label === "string" &&
+      t.label.trim() &&
+      typeof t.color === "string"
+  );
+  return [...BUILT_IN_TAGS, ...validCustom];
+};
+
+const itemHasTag = (item, tagId) => {
+  const tags = item.tags ?? [];
+  if (tags.includes(tagId)) {
+    return true;
   }
+
+  for (const [label, id] of Object.entries(LEGACY_LABEL_TO_ID)) {
+    if (id === tagId && tags.includes(label)) {
+      return true;
+    }
+  }
+
+  return false;
+};
+
+const resolveTagForDisplay = (tagIdOrLegacy) => {
+  const byId = allTags.find((t) => t.id === tagIdOrLegacy);
+  if (byId) {
+    return { label: byId.label, color: byId.color, textColor: "#ffffff" };
+  }
+
+  const byBuiltInLabel = BUILT_IN_TAGS.find((t) => t.label === tagIdOrLegacy);
+  if (byBuiltInLabel) {
+    return {
+      label: byBuiltInLabel.label,
+      color: byBuiltInLabel.color,
+      textColor: "#ffffff"
+    };
+  }
+
+  const byCustomLabel = allTags.find((t) => t.label === tagIdOrLegacy);
+  if (byCustomLabel) {
+    return {
+      label: byCustomLabel.label,
+      color: byCustomLabel.color,
+      textColor: "#ffffff"
+    };
+  }
+
+  return {
+    label: String(tagIdOrLegacy),
+    color: "#E2E8F0",
+    textColor: "#64748b"
+  };
 };
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
@@ -62,7 +128,17 @@ const formatSnoozedUntil = (timestamp) => {
   });
 };
 
-const getRelativeSavedMeta = (savedAt) => {
+const loadTabInboxSettings = async () => {
+  const { tabInboxSettings: raw } = await chrome.storage.local.get(
+    "tabInboxSettings"
+  );
+  return { ...DEFAULT_SETTINGS, ...(raw || {}) };
+};
+
+const getRelativeSavedMeta = (savedAt, settings) => {
+  const amber = Math.max(0, Number(settings.amberThresholdDays) || 0);
+  const red = Math.max(amber, Number(settings.redThresholdDays) || amber);
+
   const elapsedMs = Math.max(Date.now() - savedAt, 0);
   const minutes = Math.floor(elapsedMs / (1000 * 60));
   const hours = Math.floor(elapsedMs / (1000 * 60 * 60));
@@ -80,9 +156,9 @@ const getRelativeSavedMeta = (savedAt) => {
   }
 
   let color;
-  if (elapsedMs < MS_PER_DAY) {
+  if (days < amber) {
     color = "#22C55E";
-  } else if (days >= 1 && days <= 3) {
+  } else if (days <= red) {
     color = "#F59E0B";
   } else {
     color = "#EF4444";
@@ -121,18 +197,18 @@ const updateSavedCount = (count) => {
   savedCount.textContent = `${count} ${label} saved`;
 };
 
-const toggleTagSelection = (tag) => {
-  if (selectedTags.has(tag)) {
-    selectedTags.delete(tag);
+const toggleTagSelection = (tagId) => {
+  if (selectedTags.has(tagId)) {
+    selectedTags.delete(tagId);
   } else {
-    selectedTags.add(tag);
+    selectedTags.add(tagId);
   }
 
   renderTagSelector();
 };
 
-const setActiveTagFilter = (tag) => {
-  activeTagFilter = tag;
+const setActiveTagFilter = (tagIdOrAll) => {
+  activeTagFilter = tagIdOrAll;
   renderTagFilters();
   renderSavedListFromSnapshot();
 };
@@ -150,15 +226,27 @@ const filterSavedTabsByQuery = (tabs, rawQuery) => {
   });
 };
 
-const filterSavedTabsByTag = (tabs, tag) => {
-  if (tag === "All") {
+const filterSavedTabsByTag = (tabs, tagIdOrAll) => {
+  if (tagIdOrAll === "All") {
     return tabs;
   }
 
-  return tabs.filter((item) => Array.isArray(item.tags) && item.tags.includes(tag));
+  return tabs.filter((item) => itemHasTag(item, tagIdOrAll));
 };
 
-const createChipButton = (label, isSelected, onClick, selectedStyle) => {
+const selectedStyleFromTag = (tag) => ({
+  background: tag.color,
+  color: "#ffffff",
+  borderColor: tag.color
+});
+
+const createChipButton = (
+  label,
+  isSelected,
+  onClick,
+  selectedStyle,
+  unselectedStyle = UNSELECTED_CHIP_STYLE
+) => {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "tag-chip";
@@ -166,11 +254,11 @@ const createChipButton = (label, isSelected, onClick, selectedStyle) => {
   if (isSelected) {
     button.style.background = selectedStyle.background;
     button.style.color = selectedStyle.color;
-    button.style.borderColor = selectedStyle.color;
+    button.style.borderColor = selectedStyle.borderColor ?? selectedStyle.color;
   } else {
-    button.style.background = "#ffffff";
-    button.style.color = "#334155";
-    button.style.borderColor = "#cbd5e1";
+    button.style.background = unselectedStyle.background;
+    button.style.color = unselectedStyle.color;
+    button.style.borderColor = unselectedStyle.borderColor;
   }
   button.addEventListener("click", onClick);
   return button;
@@ -179,15 +267,14 @@ const createChipButton = (label, isSelected, onClick, selectedStyle) => {
 const renderTagSelector = () => {
   tagSelector.replaceChildren();
 
-  for (const tag of PRESET_TAGS) {
-    const styles = TAG_STYLES[tag];
+  for (const tag of allTags) {
     const button = createChipButton(
-      tag,
-      selectedTags.has(tag),
+      tag.label,
+      selectedTags.has(tag.id),
       () => {
-        toggleTagSelection(tag);
+        toggleTagSelection(tag.id);
       },
-      styles
+      selectedStyleFromTag(tag)
     );
     tagSelector.append(button);
   }
@@ -196,37 +283,44 @@ const renderTagSelector = () => {
 const renderTagFilters = () => {
   tagFilters.replaceChildren();
 
-  const filterOptions = ["All", ...PRESET_TAGS];
+  const allButton = createChipButton(
+    "All",
+    activeTagFilter === "All",
+    () => {
+      setActiveTagFilter("All");
+    },
+    {
+      background: "#E2E8F0",
+      color: "#0F172A",
+      borderColor: "#cbd5e1"
+    }
+  );
+  tagFilters.append(allButton);
 
-  for (const filterTag of filterOptions) {
-    const styles =
-      filterTag === "All"
-        ? { background: "#E2E8F0", color: "#0F172A" }
-        : TAG_STYLES[filterTag];
-
+  for (const tag of allTags) {
     const button = createChipButton(
-      filterTag,
-      activeTagFilter === filterTag,
+      tag.label,
+      activeTagFilter === tag.id,
       () => {
-        setActiveTagFilter(filterTag);
+        setActiveTagFilter(tag.id);
       },
-      styles
+      selectedStyleFromTag(tag)
     );
     tagFilters.append(button);
   }
 };
 
-const createTagPill = (tag) => {
+const createTagPill = (tagIdOrLegacy) => {
+  const resolved = resolveTagForDisplay(tagIdOrLegacy);
   const pill = document.createElement("span");
   pill.className = "tag-pill";
-  const styles = TAG_STYLES[tag] ?? { background: "#E2E8F0", color: "#334155" };
-  pill.textContent = tag;
-  pill.style.background = styles.background;
-  pill.style.color = styles.color;
+  pill.textContent = resolved.label;
+  pill.style.background = resolved.color;
+  pill.style.color = resolved.textColor;
   return pill;
 };
 
-const renderSavedListFromSnapshot = () => {
+const renderSavedListFromSnapshot = (settings = tabInboxSettings) => {
   savedList.replaceChildren();
 
   const total = savedTabsSnapshot.length;
@@ -258,7 +352,7 @@ const renderSavedListFromSnapshot = () => {
   }
 
   for (const item of matching) {
-    savedList.append(createSavedItemElement(item));
+    savedList.append(createSavedItemElement(item, settings));
   }
 };
 
@@ -325,7 +419,7 @@ const createFavicon = (item) => {
   return placeholder;
 };
 
-const createSavedItemElement = (item) => {
+const createSavedItemElement = (item, settings) => {
   const row = document.createElement("div");
   row.style.display = "flex";
   row.style.alignItems = "flex-start";
@@ -361,7 +455,7 @@ const createSavedItemElement = (item) => {
           text: `Snoozed until ${formatSnoozedUntil(item.snoozedUntil)}`,
           color: "#D97706"
         }
-      : getRelativeSavedMeta(item.savedAt);
+      : getRelativeSavedMeta(item.savedAt, settings);
   const timeSpan = document.createElement("span");
   timeSpan.textContent = text;
   timeSpan.style.color = color;
@@ -454,9 +548,12 @@ const createSavedItemElement = (item) => {
   return row;
 };
 
-const renderSavedTabs = async () => {
+const renderSavedTabs = async (preloadedSettings) => {
+  tabInboxSettings =
+    preloadedSettings ?? (await loadTabInboxSettings());
+  allTags = buildAllTags(tabInboxSettings);
   savedTabsSnapshot = await getAllSavedTabs();
-  renderSavedListFromSnapshot();
+  renderSavedListFromSnapshot(tabInboxSettings);
 };
 
 const isHttpOrHttpsUrl = (url) =>
@@ -603,6 +700,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   tagSelector = document.getElementById("tag-selector");
   tagFilters = document.getElementById("tag-filters");
   exportCsvButton = document.getElementById("export-csv-button");
+  settingsButton = document.getElementById("settings-button");
+
+  settingsButton.addEventListener("click", async () => {
+    await chrome.runtime.openOptionsPage();
+  });
 
   searchInput.addEventListener("input", () => {
     renderSavedListFromSnapshot();
@@ -620,8 +722,43 @@ document.addEventListener("DOMContentLoaded", async () => {
     await exportSavedTabsAsCsv();
   });
 
+  const { tabInboxSettings: raw, savedTabs: _savedTabsLegacy } =
+    await chrome.storage.local.get(["tabInboxSettings", "savedTabs"]);
+  const mergedSettings = { ...DEFAULT_SETTINGS, ...(raw || {}) };
+  tabInboxSettings = mergedSettings;
+  allTags = buildAllTags(mergedSettings);
+
   renderTagSelector();
   renderTagFilters();
-  await renderSavedTabs();
-  await chrome.action.setBadgeText({ text: "" });
+
+  await renderSavedTabs(mergedSettings);
+
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== "local" || !Object.prototype.hasOwnProperty.call(changes, "tabInboxSettings")) {
+      return;
+    }
+
+    void (async () => {
+      tabInboxSettings = await loadTabInboxSettings();
+      allTags = buildAllTags(tabInboxSettings);
+
+      const validIds = new Set(allTags.map((t) => t.id));
+
+      if (activeTagFilter !== "All" && !validIds.has(activeTagFilter)) {
+        activeTagFilter = "All";
+      }
+
+      selectedTags = new Set(
+        [...selectedTags].filter((id) => validIds.has(id))
+      );
+
+      renderTagSelector();
+      renderTagFilters();
+      renderSavedListFromSnapshot(tabInboxSettings);
+    })();
+  });
+
+  if (tabInboxSettings.badgeEnabled) {
+    await chrome.action.setBadgeText({ text: "" });
+  }
 });

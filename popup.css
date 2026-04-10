@@ -11,10 +11,39 @@ body {
   padding: 16px;
 }
 
-h1 {
-  margin: 0 0 16px;
+.popup-header {
+  position: relative;
+  margin-bottom: 16px;
+}
+
+.popup-header h1 {
+  margin: 0;
+  padding-right: 36px;
   font-size: 20px;
   line-height: 1.2;
+}
+
+button.settings-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: auto;
+  min-width: 32px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 18px;
+  line-height: 1;
+  font-weight: 500;
+  color: #64748b;
+  background: transparent;
+  cursor: pointer;
+  transition: color 0.15s ease-in-out;
+}
+
+button.settings-button:hover {
+  color: #334155;
+  background: transparent;
 }
 
 button {
