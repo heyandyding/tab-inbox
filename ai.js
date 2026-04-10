@@ -1,8 +1,11 @@
-const ANTHROPIC_KEY = "";
+import { readSettings } from "./settings-store.js";
 
 export async function getSummary(title, url) {
-  if (!ANTHROPIC_KEY) {
-    return null;
+  const settings = await readSettings();
+  const apiKey = settings.anthropicApiKey;
+
+  if (!apiKey) {
+    return { status: "unavailable", reason: "missing-key" };
   }
 
   try {
@@ -10,7 +13,7 @@ export async function getSummary(title, url) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-api-key": ANTHROPIC_KEY,
+        "x-api-key": apiKey,
         "anthropic-version": "2023-06-01"
       },
       body: JSON.stringify({
@@ -19,26 +22,28 @@ export async function getSummary(title, url) {
         messages: [
           {
             role: "user",
-            content: `In one sentence (max 20 words), describe what this webpage is about based on its title and URL. Title: ${title}. URL: ${url}. Reply with only the sentence, no preamble.`
+            content:
+              `In one sentence (max 20 words), describe what this webpage is about based on its title and URL. ` +
+              `Title: ${title}. URL: ${url}. Reply with only the sentence, no preamble.`
           }
         ]
       })
     });
 
     if (!response.ok) {
-      return null;
+      return { status: "unavailable", reason: "request-failed" };
     }
 
     const data = await response.json();
-    const block = data.content?.find((c) => c.type === "text");
-    const text = block?.text;
+    const block = data.content?.find((contentBlock) => contentBlock.type === "text");
+    const text = typeof block?.text === "string" ? block.text.trim() : "";
 
-    if (typeof text !== "string" || !text.trim()) {
-      return null;
+    if (!text) {
+      return { status: "unavailable", reason: "empty-response" };
     }
 
-    return text.trim();
+    return { status: "ready", text };
   } catch {
-    return null;
+    return { status: "unavailable", reason: "request-failed" };
   }
 }

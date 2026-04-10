@@ -1,16 +1,10 @@
-import {
-  getAllSavedTabs,
-  setSavedTabItem
-} from "./storage.js";
-import { DEFAULT_SETTINGS } from "./settings-defaults.js";
+import { getSummary } from "./ai.js";
+import { getAllSavedTabs, setSavedTabItem } from "./storage.js";
+import { SETTINGS_KEY, readSettings, writeSettings } from "./settings-store.js";
 
 const DAILY_REMINDER_ALARM = "dailyReminder";
-/** Must match alarms created in popup.js: `snooze_${itemId}` */
 const SNOOZE_ALARM_PREFIX = "snooze_";
-
 const TAB_KEY_PREFIX = "tab_";
-
-const SETTINGS_KEY = "tabInboxSettings";
 
 const NOTIFICATION_TIME_TO_HOUR = {
   morning: 9,
@@ -18,21 +12,15 @@ const NOTIFICATION_TIME_TO_HOUR = {
   evening: 19
 };
 
-const getTabInboxSettings = async () => {
-  const { [SETTINGS_KEY]: raw } = await chrome.storage.local.get(SETTINGS_KEY);
-  return { ...DEFAULT_SETTINGS, ...(raw || {}) };
-};
-
 const getHourForNotificationTime = (notificationTime) =>
   NOTIFICATION_TIME_TO_HOUR[notificationTime] ??
-  NOTIFICATION_TIME_TO_HOUR[DEFAULT_SETTINGS.notificationTime] ??
+  NOTIFICATION_TIME_TO_HOUR.morning ??
   9;
 
 const getNextNotificationWhenMs = (hour) => {
   const now = new Date();
   const target = new Date(now);
   target.setHours(hour, 0, 0, 0);
-  target.setMilliseconds(0);
 
   if (target.getTime() <= now.getTime()) {
     target.setDate(target.getDate() + 1);
@@ -41,8 +29,18 @@ const getNextNotificationWhenMs = (hour) => {
   return target.getTime();
 };
 
+const openTabInboxWorkspace = async () => {
+  await chrome.tabs.create({ url: chrome.runtime.getURL("newtab.html") });
+};
+
+const ensureSettingsInitialized = async () => {
+  const settings = await readSettings();
+  await writeSettings(settings);
+  return settings;
+};
+
 const scheduleAlarm = async () => {
-  const settings = await getTabInboxSettings();
+  const settings = await readSettings();
   const hour = getHourForNotificationTime(settings.notificationTime);
   const when = getNextNotificationWhenMs(hour);
 
@@ -54,31 +52,29 @@ const scheduleAlarm = async () => {
 };
 
 const updateBadgeCount = async (savedTabs) => {
-  const count = Array.isArray(savedTabs) ? savedTabs.length : 0;
-
-  await chrome.action.setBadgeText({ text: count > 0 ? String(count) : "" });
-  await chrome.action.setBadgeBackgroundColor({ color: "#3B82F6" });
-};
-
-const syncBadgeFromStorage = async () => {
-  const savedTabs = await getAllSavedTabs();
-  await updateBadgeCount(savedTabs);
-};
-
-const showDailyReminderNotification = async () => {
-  const settings = await getTabInboxSettings();
-
-  if (!settings.dailyReminderEnabled) {
+  const settings = await readSettings();
+  if (!settings.badgeEnabled) {
+    await chrome.action.setBadgeText({ text: "" });
     return;
   }
 
-  if (!settings.notificationEnabled) {
+  const count = Array.isArray(savedTabs) ? savedTabs.length : 0;
+  await chrome.action.setBadgeText({ text: count > 0 ? String(count) : "" });
+  await chrome.action.setBadgeBackgroundColor({ color: "#4F7CFF" });
+};
+
+const syncBadgeFromStorage = async () => {
+  await updateBadgeCount(await getAllSavedTabs());
+};
+
+const showDailyReminderNotification = async () => {
+  const settings = await readSettings();
+  if (!settings.dailyReminderEnabled || !settings.notificationEnabled) {
     return;
   }
 
   const savedTabs = await getAllSavedTabs();
   const count = savedTabs.length;
-
   if (count === 0) {
     return;
   }
@@ -90,14 +86,13 @@ const showDailyReminderNotification = async () => {
     iconUrl: "icons/icon128.png",
     title: "Tab Inbox",
     message: `You have ${count} ${tabLabel} waiting for you.`,
-    buttons: [{ title: "Open Tab Inbox" }]
+    buttons: [{ title: "Open Tab Inbox workspace" }]
   });
 };
 
 const handleSnoozeAlarm = async (itemId) => {
   const savedTabs = await getAllSavedTabs();
   const item = savedTabs.find((savedTab) => savedTab.id === itemId);
-
   if (!item) {
     return;
   }
@@ -109,55 +104,78 @@ const handleSnoozeAlarm = async (itemId) => {
     message: `Time to check this out: ${item.title || item.url}`
   });
 
-  await setSavedTabItem({
-    ...item,
-    snoozedUntil: null
-  });
+  await setSavedTabItem({ ...item, snoozedUntil: null });
+};
+
+const handleGenerateSummariesMessage = async (items = []) => {
+  for (const request of items) {
+    const { itemId, title, url } = request ?? {};
+    if (!itemId || !url) {
+      continue;
+    }
+
+    const savedTabs = await getAllSavedTabs();
+    const existing = savedTabs.find((savedTab) => savedTab.id === itemId);
+    if (!existing) {
+      continue;
+    }
+
+    const result = await getSummary(title || existing.title || url, url);
+
+    if (result.status === "ready") {
+      await setSavedTabItem({
+        ...existing,
+        summary: result.text,
+        summaryStatus: "ready"
+      });
+    } else {
+      await setSavedTabItem({
+        ...existing,
+        summaryStatus: "unavailable"
+      });
+    }
+  }
 };
 
 chrome.storage.onChanged.addListener(async (changes, areaName) => {
   if (areaName === "local" && changes[SETTINGS_KEY]) {
-    const ch = changes[SETTINGS_KEY];
-    const oldT =
-      ch.oldValue?.notificationTime ?? DEFAULT_SETTINGS.notificationTime;
-    const newT =
-      ch.newValue?.notificationTime ?? DEFAULT_SETTINGS.notificationTime;
+    const oldNotificationTime = changes[SETTINGS_KEY].oldValue?.notificationTime;
+    const newNotificationTime = changes[SETTINGS_KEY].newValue?.notificationTime;
+    const oldBadgeEnabled = changes[SETTINGS_KEY].oldValue?.badgeEnabled;
+    const newBadgeEnabled = changes[SETTINGS_KEY].newValue?.badgeEnabled;
 
-    if (oldT !== newT) {
+    if (oldNotificationTime !== newNotificationTime) {
       await scheduleAlarm();
+    }
+
+    if (oldBadgeEnabled !== newBadgeEnabled) {
+      await syncBadgeFromStorage();
     }
   }
 
-  if (areaName !== "sync" && areaName !== "local") {
+  if (areaName !== "local" && areaName !== "sync") {
     return;
   }
 
-  const hasTabKey = Object.keys(changes).some((key) =>
-    key.startsWith(TAB_KEY_PREFIX)
+  const hasTabKeyChange = Object.keys(changes).some(
+    (key) => key === "savedTabs" || key.startsWith(TAB_KEY_PREFIX)
   );
 
-  if (!hasTabKey) {
+  if (!hasTabKeyChange) {
     return;
   }
 
-  const savedTabs = await getAllSavedTabs();
-  await updateBadgeCount(savedTabs);
+  await syncBadgeFromStorage();
 });
 
 chrome.runtime.onInstalled.addListener(async () => {
-  const { [SETTINGS_KEY]: existing } = await chrome.storage.local.get(
-    SETTINGS_KEY
-  );
-
-  if (existing == null) {
-    await chrome.storage.local.set({ [SETTINGS_KEY]: DEFAULT_SETTINGS });
-  }
-
+  await ensureSettingsInitialized();
   await scheduleAlarm();
   await syncBadgeFromStorage();
 });
 
 chrome.runtime.onStartup.addListener(async () => {
+  await ensureSettingsInitialized();
   await scheduleAlarm();
   await syncBadgeFromStorage();
 });
@@ -179,11 +197,21 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
 });
 
 chrome.notifications.onButtonClicked.addListener(async () => {
-  try {
-    await chrome.action.openPopup();
-  } catch {
-    await chrome.tabs.create({
-      url: chrome.runtime.getURL("popup.html")
-    });
+  await openTabInboxWorkspace();
+});
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type !== "tab-inbox:generate-summaries") {
+    return undefined;
   }
+
+  void handleGenerateSummariesMessage(message.items)
+    .then(() => {
+      sendResponse({ ok: true });
+    })
+    .catch((error) => {
+      console.error("Unable to generate summaries", error);
+      sendResponse({ ok: false });
+    });
+  return true;
 });

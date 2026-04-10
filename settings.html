@@ -4,71 +4,112 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Tab Inbox Settings</title>
+    <link rel="stylesheet" href="ui.css" />
     <link rel="stylesheet" href="settings.css" />
   </head>
-  <body>
-    <main class="settings-page">
-      <section class="settings-card">
-        <header class="settings-header">
+  <body class="surface surface--settings">
+    <main class="settings-shell">
+      <header class="panel settings-hero">
+        <div class="settings-hero__copy">
           <p class="eyebrow">Tab Inbox</p>
-          <h1>Settings</h1>
-          <p class="settings-copy">
-            Control reminders, badge behavior, urgency thresholds, and saved
-            tab tags.
+          <h1 class="page-title">Tune the inbox so it feels right for you.</h1>
+          <p class="page-copy">
+            Keep reminders sharp, shape how the UI feels, and make saved tabs easier to rediscover.
           </p>
-        </header>
+        </div>
+        <div class="inline-actions">
+          <button id="open-workspace-button" type="button" class="secondary-button">
+            Open workspace
+          </button>
+        </div>
+      </header>
 
-        <form id="settings-form" class="settings-form">
-          <label class="toggle-row" for="daily-reminder-enabled">
+      <form id="settings-form" class="settings-grid">
+        <section class="panel settings-section section-stack">
+          <div>
+            <p class="eyebrow">Reminders</p>
+            <h2 class="section-title">Notifications that keep the backlog active</h2>
+          </div>
+
+          <label class="toggle-card" for="daily-reminder-enabled">
             <span>
               <strong>Daily reminder</strong>
-              <small>Show the daily review reminder alarm notification.</small>
+              <small>Show the morning check-in with how many tabs are waiting.</small>
             </span>
             <input id="daily-reminder-enabled" name="dailyReminderEnabled" type="checkbox" />
           </label>
 
-          <label class="toggle-row" for="notification-enabled">
+          <label class="toggle-card" for="notification-enabled">
             <span>
-              <strong>Notifications</strong>
-              <small>Allow reminder and snooze notifications.</small>
+              <strong>Notifications enabled</strong>
+              <small>Allow daily reminders and snooze follow-ups.</small>
             </span>
             <input id="notification-enabled" name="notificationEnabled" type="checkbox" />
           </label>
 
-          <label class="field-row" for="notification-time">
-            <span>
-              <strong>Reminder time</strong>
-              <small>Preference stored for the reminder schedule.</small>
-            </span>
+          <label class="setting-field" for="notification-time">
+            <span class="setting-field__label">Reminder time</span>
             <select id="notification-time" name="notificationTime">
               <option value="morning">Morning</option>
               <option value="afternoon">Afternoon</option>
               <option value="evening">Evening</option>
             </select>
+            <p class="field-help">Controls when the daily review notification appears.</p>
           </label>
 
-          <label class="toggle-row" for="badge-enabled">
+          <label class="toggle-card" for="badge-enabled">
             <span>
-              <strong>Action badge</strong>
-              <small>Show the saved tab count on the extension icon.</small>
+              <strong>Show extension badge</strong>
+              <small>Keep the current saved-tab count on the extension icon.</small>
             </span>
             <input id="badge-enabled" name="badgeEnabled" type="checkbox" />
           </label>
+        </section>
 
-          <label class="toggle-row" for="compact-view">
+        <section class="panel settings-section section-stack">
+          <div>
+            <p class="eyebrow">Appearance</p>
+            <h2 class="section-title">A few controls, not a theme playground</h2>
+          </div>
+
+          <div class="settings-two-col">
+            <label class="setting-field" for="appearance-feel">
+              <span class="setting-field__label">Visual feel</span>
+              <select id="appearance-feel" name="appearanceFeel"></select>
+              <p class="field-help">Pick a more balanced, soft, or high-contrast look.</p>
+            </label>
+
+            <label class="setting-field" for="appearance-density">
+              <span class="setting-field__label">Surface density</span>
+              <select id="appearance-density" name="appearanceDensity"></select>
+              <p class="field-help">Control how roomy or compact the interface feels.</p>
+            </label>
+          </div>
+
+          <label class="setting-field" for="workspace-layout">
+            <span class="setting-field__label">Full-page workspace layout</span>
+            <select id="workspace-layout" name="workspaceLayout"></select>
+            <p class="field-help">Choose whether the new-tab workspace feels more focused or more dashboard-like.</p>
+          </label>
+
+          <label class="toggle-card" for="compact-view">
             <span>
-              <strong>Compact view</strong>
-              <small>Store the compact layout preference for the inbox.</small>
+              <strong>Compact list mode</strong>
+              <small>Tighten list cards slightly when you want more items on screen.</small>
             </span>
             <input id="compact-view" name="compactView" type="checkbox" />
           </label>
+        </section>
 
-          <div class="threshold-grid">
-            <label class="field-row" for="amber-threshold-days">
-              <span>
-                <strong>Amber threshold</strong>
-                <small>Days before items turn amber.</small>
-              </span>
+        <section class="panel settings-section section-stack">
+          <div>
+            <p class="eyebrow">Inbox behavior</p>
+            <h2 class="section-title">Urgency + organization</h2>
+          </div>
+
+          <div class="settings-two-col">
+            <label class="setting-field" for="amber-threshold-days">
+              <span class="setting-field__label">Amber threshold</span>
               <input
                 id="amber-threshold-days"
                 name="amberThresholdDays"
@@ -76,13 +117,11 @@
                 min="0"
                 step="1"
               />
+              <p class="field-help">Days before an item starts looking warm.</p>
             </label>
 
-            <label class="field-row" for="red-threshold-days">
-              <span>
-                <strong>Red threshold</strong>
-                <small>Days before items turn red.</small>
-              </span>
+            <label class="setting-field" for="red-threshold-days">
+              <span class="setting-field__label">Red threshold</span>
               <input
                 id="red-threshold-days"
                 name="redThresholdDays"
@@ -90,32 +129,56 @@
                 min="0"
                 step="1"
               />
+              <p class="field-help">Days before the inbox should feel urgent.</p>
             </label>
           </div>
 
-          <label class="field-stack" for="custom-tags">
-            <span>
-              <strong>Custom tags</strong>
-              <small>Comma-separated tags to store with settings.</small>
-            </span>
-            <textarea
-              id="custom-tags"
-              name="customTags"
-              rows="4"
-              placeholder="Urgent, Follow up, Deep work"
-            ></textarea>
+          <div class="setting-field">
+            <div class="settings-tags__header">
+              <div>
+                <span class="setting-field__label">Custom tags</span>
+                <p class="field-help">Create a few extra buckets that show up everywhere the inbox uses tags.</p>
+              </div>
+              <button id="add-tag-button" type="button" class="secondary-button">
+                Add tag
+              </button>
+            </div>
+            <div id="custom-tags-list" class="custom-tags-list"></div>
+          </div>
+        </section>
+
+        <section class="panel settings-section section-stack">
+          <div>
+            <p class="eyebrow">AI summaries</p>
+            <h2 class="section-title">Optional context, stored locally</h2>
+          </div>
+
+          <label class="setting-field" for="anthropic-api-key">
+            <span class="setting-field__label">Claude API key</span>
+            <input
+              id="anthropic-api-key"
+              name="anthropicApiKey"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="sk-ant-…"
+            />
+            <p class="field-help">
+              Stored in <code>chrome.storage.local</code> for this extension so new saves can generate one-line summaries.
+            </p>
           </label>
+        </section>
 
-          <p id="settings-feedback" class="settings-feedback" aria-live="polite"></p>
-
-          <div class="actions">
-            <button id="save-button" type="submit">Save settings</button>
-            <button id="reset-button" type="button" class="button-secondary">
+        <div class="panel settings-actions">
+          <p id="settings-feedback" class="feedback" aria-live="polite"></p>
+          <div class="button-row">
+            <button id="save-button" type="submit" class="button">Save settings</button>
+            <button id="reset-button" type="button" class="secondary-button">
               Reset defaults
             </button>
           </div>
-        </form>
-      </section>
+        </div>
+      </form>
     </main>
     <script type="module" src="settings.js"></script>
   </body>

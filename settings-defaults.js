@@ -6,5 +6,9 @@ export const DEFAULT_SETTINGS = {
   compactView: false,
   amberThresholdDays: 1,
   redThresholdDays: 3,
-  customTags: []
+  customTags: [],
+  appearanceFeel: "balanced",
+  appearanceDensity: "comfortable",
+  workspaceLayout: "focus",
+  anthropicApiKey: ""
 };

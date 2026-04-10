@@ -1,0 +1,119 @@
+.workspace-shell {
+  width: min(1380px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 28px 0 40px;
+  display: grid;
+  gap: 20px;
+}
+
+.workspace-hero,
+.workspace-toolbar,
+.workspace-list-panel,
+.workspace-side-panel {
+  border-radius: 28px;
+}
+
+.workspace-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.workspace-hero__copy {
+  display: grid;
+  gap: 10px;
+  max-width: 58rem;
+}
+
+.workspace-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.workspace-toolbar {
+  display: grid;
+  gap: 18px;
+}
+
+.workspace-toolbar__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.workspace-toolbar__controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+.workspace-search {
+  display: grid;
+  gap: 8px;
+}
+
+.workspace-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+
+body[data-workspace-layout="focus"] .workspace-content {
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+
+body[data-workspace-layout="focus"] .workspace-list-panel {
+  min-height: 60vh;
+}
+
+.workspace-list-panel {
+  display: grid;
+  gap: 16px;
+}
+
+.workspace-side-panel {
+  display: grid;
+  gap: 18px;
+  position: sticky;
+  top: 28px;
+}
+
+.workspace-side-panel__block {
+  display: grid;
+  gap: 10px;
+}
+
+.workspace-bullets {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 10px;
+  color: var(--muted-strong);
+}
+
+@media (max-width: 980px) {
+  .workspace-shell {
+    width: min(100%, calc(100% - 28px));
+    padding-top: 18px;
+  }
+
+  .workspace-hero,
+  .workspace-toolbar__head,
+  .workspace-toolbar__controls,
+  .workspace-content {
+    grid-template-columns: 1fr;
+    display: grid;
+  }
+
+  .workspace-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .workspace-side-panel {
+    position: static;
+  }
+}

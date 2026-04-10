@@ -1,193 +1,87 @@
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
-  background: #f8fafc;
-  color: #0f172a;
+body.surface--popup {
+  min-width: 430px;
+  max-width: 430px;
 }
 
-.popup {
-  width: 350px;
-  box-sizing: border-box;
-  padding: 16px;
+.popup-shell {
+  width: 430px;
+  padding: 18px;
+  display: grid;
+  gap: 16px;
 }
 
-.popup-header {
-  position: relative;
-  margin-bottom: 16px;
+.popup-hero,
+.popup-actions,
+.popup-list-panel {
+  border-radius: 24px;
 }
 
-.popup-header h1 {
-  margin: 0;
-  padding-right: 36px;
-  font-size: 20px;
-  line-height: 1.2;
+.popup-hero {
+  display: grid;
+  gap: 18px;
 }
 
-button.settings-button {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: auto;
-  min-width: 32px;
-  padding: 4px 6px;
-  border: 0;
-  border-radius: 8px;
-  font-size: 18px;
-  line-height: 1;
-  font-weight: 500;
-  color: #64748b;
-  background: transparent;
-  cursor: pointer;
-  transition: color 0.15s ease-in-out;
+.popup-hero__copy {
+  display: grid;
+  gap: 10px;
 }
 
-button.settings-button:hover {
-  color: #334155;
-  background: transparent;
-}
-
-button {
-  width: 100%;
-  border: 0;
-  border-radius: 10px;
-  padding: 12px 16px;
-  font: inherit;
-  font-weight: 600;
-  color: #ffffff;
-  background: #3b82f6;
-  cursor: pointer;
-  transition: background-color 0.15s ease-in-out;
-}
-
-button:hover {
-  background: #2563eb;
-}
-
-#tag-selector,
-#tag-filters {
+.popup-hero__actions {
   display: flex;
+  gap: 10px;
   flex-wrap: wrap;
-  gap: 8px;
 }
 
-#tag-selector {
-  margin: 0 0 12px;
+.popup-actions {
+  display: grid;
+  gap: 18px;
 }
 
-#tag-filters {
-  margin: 12px 0 0;
+.popup-actions__header,
+.popup-list-panel__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
 }
 
-button.tag-chip {
-  width: auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.25;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid #cbd5e1;
-  cursor: pointer;
-  transition:
-    background-color 0.15s ease-in-out,
-    border-color 0.15s ease-in-out,
-    color 0.15s ease-in-out,
-    filter 0.15s ease-in-out;
+.popup-count {
+  margin: 0;
+  font-weight: 800;
+  color: var(--muted-strong);
 }
 
-button.tag-chip:hover {
-  filter: brightness(0.96);
+.popup-actions__buttons {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
 }
 
-.tag-pill {
-  display: inline-flex;
-  align-items: center;
-  box-sizing: border-box;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.25;
-  padding: 6px 12px;
-  border-radius: 999px;
+.popup-actions__primary {
+  flex: 1 1 auto;
 }
 
-.button-secondary {
-  margin-top: 8px;
-  background: #e2e8f0;
-  color: #334155;
+.popup-label {
+  margin: 0 0 8px;
+  color: var(--muted-strong);
+  font-weight: 700;
 }
 
-.button-secondary:hover {
-  background: #cbd5e1;
+.popup-tag-composer {
+  display: grid;
+  gap: 14px;
 }
 
-.save-action-feedback {
-  margin: 8px 0 0;
-  min-height: 1.25em;
-  font-size: 13px;
-  font-weight: 500;
-  color: #64748b;
+.popup-list-panel {
+  display: grid;
+  gap: 14px;
 }
 
-#search-input {
-  width: 100%;
-  box-sizing: border-box;
-  margin-top: 12px;
-  padding: 10px 12px;
-  font: inherit;
-  font-size: 14px;
-  color: #0f172a;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  outline: none;
-  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+.popup-list-panel .saved-list {
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
-#search-input::placeholder {
-  color: #94a3b8;
-}
-
-#search-input:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
-}
-
-#saved-list {
-  margin-top: 16px;
-}
-
-.saved-item-summary {
-  margin-top: 4px;
-  font-size: 12px;
-  line-height: 1.35;
-  color: #64748b;
-  font-style: italic;
-}
-
-.button-export {
-  margin-top: 16px;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 8px 12px;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  color: #475569;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  cursor: pointer;
-  transition:
-    background-color 0.15s ease-in-out,
-    border-color 0.15s ease-in-out;
-}
-
-.button-export:hover {
-  background: #e2e8f0;
-  border-color: #cbd5e1;
+body[data-compact-view="true"] .popup-list-panel .saved-list {
+  max-height: 390px;
 }

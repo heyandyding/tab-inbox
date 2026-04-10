@@ -3,89 +3,110 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>New tab</title>
-    <style>
-      :root {
-        color-scheme: light;
-        --text: #0f172a;
-        --muted: #64748b;
-        --inbox-blue: #3b82f6;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      body {
-        margin: 0;
-        min-height: 100vh;
-        font-family: system-ui, -apple-system, sans-serif;
-        background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
-        color: var(--text);
-      }
-
-      .clock-view {
-        min-height: 100vh;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
-        text-align: center;
-      }
-
-      #clock {
-        margin: 0;
-        font-size: clamp(3rem, 12vw, 5.5rem);
-        font-weight: 600;
-        letter-spacing: -0.03em;
-        line-height: 1.1;
-        font-variant-numeric: tabular-nums;
-      }
-
-      #date {
-        margin: 16px 0 0;
-        font-size: clamp(1rem, 2.5vw, 1.25rem);
-        color: var(--muted);
-        font-weight: 500;
-      }
-
-      #tab-inbox-button {
-        position: fixed;
-        bottom: 24px;
-        right: 24px;
-        z-index: 10;
-        padding: 12px 20px;
-        border: 0;
-        border-radius: 999px;
-        font: inherit;
-        font-size: 14px;
-        font-weight: 600;
-        color: #ffffff;
-        background: var(--inbox-blue);
-        cursor: pointer;
-        box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
-        transition: background-color 0.15s ease, transform 0.15s ease;
-      }
-
-      #tab-inbox-button:hover {
-        background: #2563eb;
-        transform: translateY(-1px);
-      }
-
-      #tab-inbox-button:active {
-        transform: translateY(0);
-      }
-    </style>
+    <title>Tab Inbox Workspace</title>
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="newtab.css" />
   </head>
-  <body>
-    <main class="clock-view">
-      <p id="clock" aria-live="polite"></p>
-      <p id="date"></p>
+  <body class="surface surface--workspace">
+    <main class="workspace-shell">
+      <header class="panel workspace-hero">
+        <div class="workspace-hero__copy">
+          <p class="eyebrow">Tab Inbox workspace</p>
+          <h1 class="hero-title">Everything you meant to revisit, laid out for action.</h1>
+          <p id="workspace-subtitle" class="page-copy">
+            Your saved tabs, summaries, urgency, and reminders in one full-screen view.
+          </p>
+        </div>
+
+        <div class="workspace-hero__actions inline-actions">
+          <button id="workspace-settings-button" type="button" class="secondary-button">
+            Settings
+          </button>
+          <button id="workspace-export-button" type="button" class="ghost-button">
+            Export CSV
+          </button>
+        </div>
+      </header>
+
+      <section class="workspace-metrics">
+        <article class="metric-card">
+          <span class="metric-card__label">Saved tabs</span>
+          <p id="workspace-count" class="metric-card__value">0</p>
+          <p class="metric-card__hint">Your active reading and follow-up backlog.</p>
+        </article>
+        <article class="metric-card">
+          <span class="metric-card__label">Needs attention</span>
+          <p id="workspace-stale-count" class="metric-card__value">0</p>
+          <p class="metric-card__hint">Tabs that have crossed your urgency thresholds.</p>
+        </article>
+        <article class="metric-card">
+          <span class="metric-card__label">Snoozed</span>
+          <p id="workspace-snoozed-count" class="metric-card__value">0</p>
+          <p class="metric-card__hint">Temporarily deferred items waiting to come back.</p>
+        </article>
+      </section>
+
+      <section class="panel workspace-toolbar">
+        <div class="workspace-toolbar__head">
+          <div>
+            <p class="eyebrow">Browse</p>
+            <h2 class="section-title">Find what matters fast</h2>
+          </div>
+          <p id="workspace-layout-caption" class="field-help"></p>
+        </div>
+
+        <div class="workspace-toolbar__controls">
+          <label class="workspace-search" for="workspace-search-input">
+            <span class="field-label">Search saved tabs</span>
+            <input
+              id="workspace-search-input"
+              type="text"
+              placeholder="Search title, URL, tag, or summary"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+
+          <div>
+            <p class="field-label">Filter by tag</p>
+            <div id="workspace-tag-filters" class="chip-row" aria-label="Filter saved tabs by tag"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="workspace-content">
+        <section class="panel workspace-list-panel">
+          <div class="workspace-list-panel__head">
+            <div>
+              <h2 class="section-title">Inbox queue</h2>
+              <p class="field-help">Summaries, snooze, and urgency keep the backlog readable.</p>
+            </div>
+          </div>
+          <div id="workspace-saved-list" class="saved-list"></div>
+        </section>
+
+        <aside class="panel workspace-side-panel">
+          <div class="workspace-side-panel__block">
+            <p class="eyebrow">Why this works</p>
+            <h2 class="section-title">Not just a bookmark dump</h2>
+            <ul class="workspace-bullets">
+              <li>Daily reminders keep the inbox alive.</li>
+              <li>Age-based urgency helps stale tabs stand out.</li>
+              <li>Tags and snooze create just enough structure.</li>
+              <li>AI summaries preserve context when you return later.</li>
+            </ul>
+          </div>
+
+          <div class="workspace-side-panel__block workspace-side-panel__settings">
+            <p class="eyebrow">Current feel</p>
+            <h2 class="section-title" id="workspace-feel-label">Balanced · Focused</h2>
+            <p class="page-copy">
+              Change appearance, reminders, and custom tags from Settings whenever you need a different feel.
+            </p>
+          </div>
+        </aside>
+      </section>
     </main>
-    <button id="tab-inbox-button" type="button" aria-label="Open Tab Inbox">
-      Tab Inbox · …
-    </button>
     <script type="module" src="newtab.js"></script>
   </body>
 </html>

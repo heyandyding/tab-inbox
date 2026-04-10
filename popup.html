@@ -4,53 +4,77 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Tab Inbox</title>
+    <link rel="stylesheet" href="ui.css" />
     <link rel="stylesheet" href="popup.css" />
   </head>
-  <body>
-    <main class="popup">
-      <header class="popup-header">
-        <h1>Tab Inbox</h1>
-        <button
-          id="settings-button"
-          type="button"
-          class="settings-button"
-          aria-label="Settings"
-          title="Settings"
-        >
-          ⚙
-        </button>
+  <body class="surface surface--popup">
+    <main class="popup-shell">
+      <header class="panel popup-hero">
+        <div class="popup-hero__copy">
+          <p class="eyebrow">Tab Inbox</p>
+          <h1 class="page-title">Save tabs now. Return with context later.</h1>
+          <p class="page-copy">
+            A cleaner, more intentional inbox for all the tabs you meant to come back to.
+          </p>
+        </div>
+
+        <div class="popup-hero__actions">
+          <button id="open-workspace-button" type="button" class="secondary-button">
+            Open workspace
+          </button>
+          <button
+            id="settings-button"
+            type="button"
+            class="ghost-button"
+            aria-label="Settings"
+          >
+            Settings
+          </button>
+        </div>
       </header>
-      <p id="saved-count" aria-live="polite">0 items saved</p>
-      <div id="tag-selector" aria-label="Tags for new saved tab"></div>
-      <button id="save-tab-button" type="button">Save &amp; Close Tab</button>
-      <button id="save-all-tabs-button" type="button" class="button-secondary">
-        Save All Tabs
-      </button>
-      <p
-        id="save-action-feedback"
-        class="save-action-feedback"
-        aria-live="polite"
-        hidden
-      ></p>
-      <input
-        type="text"
-        id="search-input"
-        placeholder="Search saved tabs..."
-        autocomplete="off"
-        spellcheck="false"
-      />
-      <div id="tag-filters" aria-label="Filter saved tabs by tag"></div>
-      <div
-        id="saved-list"
-        style="max-height: 400px; overflow-y: auto;"
-      ></div>
-      <button
-        id="export-csv-button"
-        type="button"
-        class="button-export"
-      >
-        Export CSV
-      </button>
+
+      <section class="panel popup-actions">
+        <div class="popup-actions__header">
+          <div>
+            <p class="eyebrow">Quick capture</p>
+            <h2 class="section-title">Clear the tab you’re on without losing the thread.</h2>
+          </div>
+          <p id="saved-count" class="popup-count" aria-live="polite">0 items saved</p>
+        </div>
+
+        <div class="button-row popup-actions__buttons">
+          <button id="save-tab-button" type="button" class="button popup-actions__primary">
+            Save &amp; Close Tab
+          </button>
+          <button id="save-all-tabs-button" type="button" class="secondary-button">
+            Save All Tabs
+          </button>
+        </div>
+
+        <div class="popup-tag-composer">
+          <div>
+            <p class="popup-label">Tags for the next saved tab</p>
+            <p class="field-help">Pick a few tags before you clear the current page.</p>
+          </div>
+          <div id="tag-selector" class="chip-row" aria-label="Tags for new saved tab"></div>
+        </div>
+
+        <p id="save-action-feedback" class="feedback" aria-live="polite"></p>
+      </section>
+
+      <section class="panel popup-list-panel">
+        <div class="popup-list-panel__header">
+          <div>
+            <p class="eyebrow">Recent saves</p>
+            <h2 class="section-title">A lightweight preview from the inbox</h2>
+            <p class="field-help">Use the full workspace for deep browsing, filtering, and backlog cleanup.</p>
+          </div>
+          <button id="export-csv-button" type="button" class="text-button">
+            Export CSV
+          </button>
+        </div>
+        <div id="saved-list" class="saved-list"></div>
+      </section>
     </main>
     <script type="module" src="popup.js"></script>
   </body>
